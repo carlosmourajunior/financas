@@ -35,6 +35,12 @@ class Suspeitos(unittest.TestCase):
         pacote = json.dumps({'scripts': {'postinstall': 'node x.js'}}).encode()
         self.assertIn('postinstall', motivos('frontend/package.json', pacote))
 
+    def test_pacote_npm_ilegivel(self):
+        self.assertIn('inválido', motivos('package.json', b'{nada'))
+
+    def test_binario_compilado(self):
+        self.assertIn('compilado', motivos('x/__pycache__/a.cpython-313.pyc', b'\0'))
+
     def test_codigo_ofuscado(self):
         self.assertIn('ofuscado', motivos('a.js', b'var _0x' + b'1a2b=1'))
         self.assertIn('ofuscado', motivos('a.js', b'eval(' + b'atob("eA"))'))

@@ -25,7 +25,7 @@ jobs:
           fetch-depth: 0
       - name: Arquivos suspeitos
         run: |
-          python3 .github/scripts/test_arquivos_suspeitos.py
+          python3 -I -B .github/scripts/test_arquivos_suspeitos.py
           python3 -I .github/scripts/arquivos-suspeitos.py .
       - name: Chaves e senhas vazadas
         if: ${{ !cancelled() }}

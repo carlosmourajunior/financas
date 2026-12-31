@@ -22,6 +22,7 @@ ASSINATURAS = {
     '.ttf': [b'\x00\x01\x00\x00', b'true', b'ttcf'], '.pdf': [b'%PDF'],
 }
 EXECUTAVEIS = {'.exe', '.dll', '.scr', '.msi', '.bat', '.cmd', '.vbs', '.ps1', '.jar', '.lnk', '.hta'}
+COMPILADOS = {'.pyc', '.pyo', '.class', '.so', '.dylib', '.wasm'}
 CODIGO = {'.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.sh', '.html'}
 GANCHOS_NPM = {'preinstall', 'install', 'postinstall', 'prepare'}
 # Caracteres que mudam a ordem ou somem da tela: o revisor lê um código, roda outro.
@@ -38,6 +39,8 @@ def examinar(nome, dados):
     base = Path(nome).name
     if ext in EXECUTAVEIS and nome not in CONHECIDOS:
         yield 'executável ou script do Windows versionado'
+    if ext in COMPILADOS:
+        yield 'binário compilado: não dá para revisar no PR'
     if ext in ASSINATURAS and dados and not any(dados.startswith(a) for a in ASSINATURAS[ext]):
         yield f'o conteúdo não é um {ext} de verdade'
     # O .eot guarda a assinatura (0x504C) no byte 34, não no início.

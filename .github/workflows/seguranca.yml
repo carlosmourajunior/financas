@@ -1,0 +1,39 @@
+name: Segurança
+
+on:
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seguranca-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguranca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSAO: 8.28.0
+      GITLEAKS_SHA256: a65b5253807a68ac0cafa4414031fd740aeb55f54fb7e55f386acb52e6a840eb
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Arquivos suspeitos
+        run: |
+          python3 -I -B .github/scripts/test_arquivos_suspeitos.py
+          python3 -I .github/scripts/arquivos-suspeitos.py .
+      - name: Chaves e senhas vazadas
+        if: ${{ !cancelled() }}
+        run: |
+          curl -sSfL --retry 3 -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSAO}/gitleaks_${GITLEAKS_VERSAO}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+          # No PR, só os commits dele; na execução manual, o histórico todo.
+          # remerge: sem ele o git não mostra o que foi incluído dentro de um merge.
+          # --redact: o log não pode virar um segundo vazamento.
+          /tmp/gitleaks git . --redact --no-banner --verbose --log-opts="--diff-merges=remerge ${BASE:+$BASE..}HEAD"

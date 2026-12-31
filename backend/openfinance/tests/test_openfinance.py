@@ -349,9 +349,14 @@ class ImportarRecentesTests(APITestCase):
 
         modulo = sys.modules[__name__]
         pagamento = tx("m4", "2026-11-06", "Pagamento de fatura", 450.9)
-        with patch.object(modulo, "TRANSACOES_CONTA", TRANSACOES_CONTA + [pagamento]), patch("openfinance.views.date") as d:
+        with patch.object(modulo, "TRANSACOES_CONTA", TRANSACOES_CONTA + [pagamento]), patch("openfinance.views.date") as d, patch(
+            # A importação decide pela data de hoje se a fatura ainda está aberta: sem isto, o
+            # resultado muda conforme o dia em que a suíte roda.
+            "importacao.servicos.date", wraps=date
+        ) as d_importacao:
             d.today.return_value = date(2026, 11, 12)
             d.fromisoformat = date.fromisoformat
+            d_importacao.today.return_value = date(2026, 11, 12)
             return self.client.post("/api/openfinance/importar-recentes/", {"dias": 60}, format="json")
 
     def test_cartao_fica_no_cartao_e_conta_vira_lancamento(self, _):
